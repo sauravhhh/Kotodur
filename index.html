@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kotodur — how far, how long</title>
+<meta name="description" content="Enter the distance, your speed and when you started — Kotodur shows how far you've gone, how much is left, and when you'll arrive.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ea580c'/%3E%3Ccircle cx='30' cy='70' r='9' fill='white'/%3E%3Ccircle cx='72' cy='30' r='9' fill='white'/%3E%3Cpath d='M30 70 C 45 70, 55 30, 72 30' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-dasharray='2 12'/%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#ea580c;--accent-dark:#c2410c;--ink:#1a1a1a;--grey:#777;--line:#e5e5e5;--light:#f7f5f3}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 16px}
+header{padding:20px 0 6px}
+.logo{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.tag{color:var(--grey);font-size:14px;margin-top:2px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+label{font-size:13px;font-weight:600;color:#444;display:block;margin:12px 0 6px}
+label:first-child{margin-top:0}
+input[type=text],input[type=number],input[type=time]{width:100%;padding:12px 13px;font-size:17px;border:1px solid #ccc;border-radius:10px;outline:none;font-family:inherit;background:#fff}
+input:focus{border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .btn{flex:1}
+.btn{display:block;width:100%;padding:14px 10px;font-size:16px;font-weight:700;border-radius:10px;border:none;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:active{background:var(--accent-dark)}
+.btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);height:36px}
+/* live */
+.big{text-align:center;font-size:56px;font-weight:800;letter-spacing:-1px;line-height:1.05}
+.big .unit{font-size:20px;font-weight:700;color:var(--grey)}
+.bar-wrap{margin:22px 4px 6px}
+.bar{position:relative;height:10px;background:var(--light);border-radius:99px}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--accent);border-radius:99px;transition:width .6s linear}
+.marker{position:absolute;top:50%;left:0%;width:20px;height:20px;background:#fff;border:4px solid var(--accent);border-radius:50%;transform:translate(-50%,-50%);transition:left .6s linear}
+.bar-labels{display:flex;justify-content:space-between;font-size:13px;color:var(--grey);margin-top:10px}
+.bar-labels span{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px;text-align:center}
+.stat-v{font-size:19px;font-weight:800}
+.stat-l{font-size:12px;color:var(--grey);margin-top:2px}
+.status{text-align:center;color:#444;font-size:15px;line-height:1.55;margin-top:18px;min-height:24px}
+#resetBtn{margin-top:14px}
+footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-top:auto}
+@media (prefers-color-scheme:dark){
+  body{background:#111;color:#f0f0f0}
+  .card{border-color:#2a2a2a}
+  input[type=text],input[type=number],input[type=time]{background:#1a1a1a;color:#f0f0f0;border-color:#333}
+  label{color:#ccc}
+  .btn.ghost{background:transparent}
+  .bar{background:#262626}
+  .marker{background:#111}
+  .status{color:#ccc}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Koto<span>dur</span></div>
+    <div class="tag">How far? How long? When will you reach?</div>
+  </header>
+
+  <div class="card">
+    <div class="row2">
+      <div>
+        <label for="from">From</label>
+        <input type="text" id="from" value="Nellie" autocomplete="off">
+      </div>
+      <div>
+        <label for="to">To</label>
+        <input type="text" id="to" value="Jagiroad" autocomplete="off">
+      </div>
+    </div>
+    <div class="row2">
+      <div>
+        <label for="distance">Distance (km)</label>
+        <input type="number" id="distance" value="12.5" step="0.1" min="0" inputmode="decimal">
+      </div>
+      <div>
+        <label for="startTime">Start time</label>
+        <input type="time" id="startTime">
+      </div>
+    </div>
+    <label for="speed">Speed — <span id="speedLabel">60</span> km/h</label>
+    <input type="range" id="speed" min="10" max="140" value="60">
+    <div class="row">
+      <button class="btn primary" id="startBtn">Start now</button>
+      <button class="btn ghost" id="trackBtn">Track from start time</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="big"><span id="kmLeft">12.5</span><span class="unit"> km left</span></div>
+    <div class="bar-wrap">
+      <div class="bar"><div class="fill" id="fill"></div><div class="marker" id="marker"></div></div>
+      <div class="bar-labels"><span id="fromLabel">Nellie</span><span id="toLabel">Jagiroad</span></div>
+    </div>
+    <div class="stats">
+      <div><div class="stat-v" id="covered">0.0 km</div><div class="stat-l">Covered</div></div>
+      <div><div class="stat-v" id="elapsed">0 min</div><div class="stat-l">On the road</div></div>
+      <div><div class="stat-v" id="eta">—</div><div class="stat-l">Arrival</div></div>
+    </div>
+    <p class="status" id="status">Press Start when you set off, or set your start time and tap Track.</p>
+    <button class="btn ghost" id="resetBtn" style="display:none">Reset</button>
+  </div>
+
+  <footer>Kotodur — a simple distance, speed and arrival estimator.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var startTs = null, timer = null;
+
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function fmtClock(ts){
+    var d = new Date(ts), h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + pad(m) + " " + ap;
+  }
+  function fmtDur(mins){
+    mins = Math.max(0, Math.round(mins));
+    if (mins < 60) return mins + " min";
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h + " h" + (m ? " " + m + " min" : "");
+  }
+  function fmtKm(km){
+    return (Math.round(km * 10) / 10).toFixed(1);
+  }
+  function num(id, fallback){
+    var v = parseFloat($(id).value);
+    return isNaN(v) ? fallback : v;
+  }
+  function place(id, fallback){
+    var v = $(id).value.trim();
+    return v || fallback;
+  }
+
+  function setStartInputNow(){
+    var d = new Date();
+    $("startTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function tick(){
+    var distance = Math.max(0, num("distance", 0));
+    var speed = Math.max(1, num("speed", 60));
+    var to = place("to", "your destination");
+    $("fromLabel").textContent = place("from", "Start");
+    $("toLabel").textContent = to;
+
+    if (startTs === null){
+      $("kmLeft").textContent = fmtKm(distance);
+      $("covered").textContent = "0.0 km";
+      $("elapsed").textContent = "0 min";
+      $("eta").textContent = "—";
+      $("fill").style.width = "0%";
+      $("marker").style.left = "0%";
+      return;
+    }
+
+    var now = Date.now();
+    var elapsedH = (now - startTs) / 3600000;
+    var totalH = distance / speed;
+    var etaTs = startTs + totalH * 3600000;
+
+    if (elapsedH < 0){
+      // start time is still ahead
+      $("kmLeft").textContent = fmtKm(distance);
+      $("covered").textContent = "0.0 km";
+      $("elapsed").textContent = "0 min";
+      $("eta").textContent = fmtClock(etaTs);
+      $("fill").style.width = "0%";
+      $("marker").style.left = "0%";
+      $("status").textContent = "You set off at " + fmtClock(startTs) + " — in " + fmtDur(-elapsedH * 60) + ". At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaTs) + ".";
+      return;
+    }
+
+    var covered = Math.min(distance, speed * elapsedH);
+    var left = Math.max(0, distance - covered);
+    var pct = distance > 0 ? (covered / distance) * 100 : 100;
+
+    $("kmLeft").textContent = fmtKm(left);
+    $("covered").textContent = fmtKm(covered) + " km";
+    $("elapsed").textContent = fmtDur(elapsedH * 60);
+    $("eta").textContent = fmtClock(etaTs);
+    $("fill").style.width = pct + "%";
+    $("marker").style.left = pct + "%";
+
+    if (left <= 0){
+      $("status").textContent = "You should have reached " + to + " by now — around " + fmtClock(etaTs) + ". Safe journey!";
+    } else {
+      var minsLeft = (left / speed) * 60;
+      $("status").textContent = "About " + fmtKm(left) + " km left. At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaTs) + " (" + fmtDur(minsLeft) + " more).";
+    }
+  }
+
+  function begin(ts){
+    startTs = ts;
+    $("resetBtn").style.display = "block";
+    if (timer) clearInterval(timer);
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  $("startBtn").addEventListener("click", function(){
+    setStartInputNow();
+    begin(Date.now());
+  });
+
+  $("trackBtn").addEventListener("click", function(){
+    var v = $("startTime").value;
+    if (!v){ setStartInputNow(); v = $("startTime").value; }
+    var parts = v.split(":");
+    var d = new Date();
+    d.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+    begin(d.getTime());
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    startTs = null;
+    if (timer){ clearInterval(timer); timer = null; }
+    $("resetBtn").style.display = "none";
+    $("status").textContent = "Press Start when you set off, or set your start time and tap Track.";
+    tick();
+  });
+
+  $("speed").addEventListener("input", function(){
+    $("speedLabel").textContent = $("speed").value;
+    tick();
+  });
+  ["from", "to", "distance"].forEach(function(id){
+    $(id).addEventListener("input", tick);
+  });
+
+  setStartInputNow();
+  tick();
+})();
+</script>
+</body>
+</html>

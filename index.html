@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kotodur — how far, how long</title>
-<meta name="description" content="Enter the distance, your speed and when you started — Kotodur shows how far you've gone, how much is left, and when you'll arrive.">
+<meta name="description" content="Enter the distance, your speed and when you started — Kotodur shows how far you've gone, how much is left, and when you'll arrive. Works for bike, car, bus and train, with stoppage breaks.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ea580c'/%3E%3Ccircle cx='30' cy='70' r='9' fill='white'/%3E%3Ccircle cx='72' cy='30' r='9' fill='white'/%3E%3Cpath d='M30 70 C 45 70, 55 30, 72 30' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-dasharray='2 12'/%3E%3C/svg%3E">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -27,7 +27,11 @@ input:focus{border-color:var(--accent)}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.primary:active{background:var(--accent-dark)}
 .btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.dark{background:#1a1a1a;color:#fff}
 input[type=range]{width:100%;accent-color:var(--accent);height:36px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.mode{flex:1;padding:10px 4px;font-size:15px;font-weight:700;border:1.5px solid #ddd;border-radius:99px;background:#fff;color:#444;cursor:pointer;font-family:inherit}
+.mode.active{border-color:var(--accent);background:var(--accent);color:#fff}
 /* live */
 .big{text-align:center;font-size:56px;font-weight:800;letter-spacing:-1px;line-height:1.05}
 .big .unit{font-size:20px;font-weight:700;color:var(--grey)}
@@ -37,10 +41,11 @@ input[type=range]{width:100%;accent-color:var(--accent);height:36px}
 .marker{position:absolute;top:50%;left:0%;width:20px;height:20px;background:#fff;border:4px solid var(--accent);border-radius:50%;transform:translate(-50%,-50%);transition:left .6s linear}
 .bar-labels{display:flex;justify-content:space-between;font-size:13px;color:var(--grey);margin-top:10px}
 .bar-labels span{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px;text-align:center}
-.stat-v{font-size:19px;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:18px;text-align:center}
+.stat-v{font-size:17px;font-weight:800}
 .stat-l{font-size:12px;color:var(--grey);margin-top:2px}
 .status{text-align:center;color:#444;font-size:15px;line-height:1.55;margin-top:18px;min-height:24px}
+#tripControls{margin-top:14px}
 #resetBtn{margin-top:14px}
 footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-top:auto}
 @media (prefers-color-scheme:dark){
@@ -49,6 +54,9 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
   input[type=text],input[type=number],input[type=time]{background:#1a1a1a;color:#f0f0f0;border-color:#333}
   label{color:#ccc}
   .btn.ghost{background:transparent}
+  .btn.dark{background:#f0f0f0;color:#111}
+  .mode{background:transparent;border-color:#333;color:#ccc}
+  .mode.active{background:var(--accent);border-color:var(--accent);color:#fff}
   .bar{background:#262626}
   .marker{background:#111}
   .status{color:#ccc}
@@ -66,22 +74,29 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
     <div class="row2">
       <div>
         <label for="from">From</label>
-        <input type="text" id="from" value="Nellie" autocomplete="off">
+        <input type="text" id="from" placeholder="Start place" autocomplete="off">
       </div>
       <div>
         <label for="to">To</label>
-        <input type="text" id="to" value="Jagiroad" autocomplete="off">
+        <input type="text" id="to" placeholder="Destination" autocomplete="off">
       </div>
     </div>
     <div class="row2">
       <div>
         <label for="distance">Distance (km)</label>
-        <input type="number" id="distance" value="12.5" step="0.1" min="0" inputmode="decimal">
+        <input type="number" id="distance" placeholder="e.g. 12.5" step="0.1" min="0" inputmode="decimal">
       </div>
       <div>
         <label for="startTime">Start time</label>
         <input type="time" id="startTime">
       </div>
+    </div>
+    <label>Travel by</label>
+    <div class="modes" id="modes">
+      <button class="mode" data-speed="60">Bike</button>
+      <button class="mode" data-speed="70">Car</button>
+      <button class="mode" data-speed="45">Bus</button>
+      <button class="mode" data-speed="90">Train</button>
     </div>
     <label for="speed">Speed — <span id="speedLabel">60</span> km/h</label>
     <input type="range" id="speed" min="10" max="140" value="60">
@@ -92,17 +107,22 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
   </div>
 
   <div class="card">
-    <div class="big"><span id="kmLeft">12.5</span><span class="unit"> km left</span></div>
+    <div class="big"><span id="kmLeft">—</span><span class="unit"> km left</span></div>
     <div class="bar-wrap">
       <div class="bar"><div class="fill" id="fill"></div><div class="marker" id="marker"></div></div>
-      <div class="bar-labels"><span id="fromLabel">Nellie</span><span id="toLabel">Jagiroad</span></div>
+      <div class="bar-labels"><span id="fromLabel">Start</span><span id="toLabel">Destination</span></div>
     </div>
     <div class="stats">
       <div><div class="stat-v" id="covered">0.0 km</div><div class="stat-l">Covered</div></div>
-      <div><div class="stat-v" id="elapsed">0 min</div><div class="stat-l">On the road</div></div>
+      <div><div class="stat-v" id="moving">0 min</div><div class="stat-l">Moving</div></div>
+      <div><div class="stat-v" id="breaks">0 min</div><div class="stat-l">Breaks</div></div>
       <div><div class="stat-v" id="eta">—</div><div class="stat-l">Arrival</div></div>
     </div>
-    <p class="status" id="status">Press Start when you set off, or set your start time and tap Track.</p>
+    <p class="status" id="status">Enter your trip, then press Start when you set off — or set your start time and tap Track.</p>
+    <div class="row" id="tripControls" style="display:none">
+      <button class="btn ghost" id="breakBtn">Stoppage break</button>
+      <button class="btn dark" id="stopBtn">Stop trip</button>
+    </div>
     <button class="btn ghost" id="resetBtn" style="display:none">Reset</button>
   </div>
 
@@ -113,7 +133,11 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var startTs = null, timer = null;
+  var startTs = null;        // when the trip started
+  var pausedMs = 0;          // completed break time
+  var pauseStartTs = null;   // set while on a stoppage break
+  var stoppedTs = null;      // set when the trip is stopped
+  var timer = null;
 
   function pad(n){ return (n < 10 ? "0" : "") + n; }
   function fmtClock(ts){
@@ -128,9 +152,7 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
     var h = Math.floor(mins / 60), m = mins % 60;
     return h + " h" + (m ? " " + m + " min" : "");
   }
-  function fmtKm(km){
-    return (Math.round(km * 10) / 10).toFixed(1);
-  }
+  function fmtKm(km){ return (Math.round(km * 10) / 10).toFixed(1); }
   function num(id, fallback){
     var v = parseFloat($(id).value);
     return isNaN(v) ? fallback : v;
@@ -139,7 +161,6 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
     var v = $(id).value.trim();
     return v || fallback;
   }
-
   function setStartInputNow(){
     var d = new Date();
     $("startTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -150,57 +171,72 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
     var speed = Math.max(1, num("speed", 60));
     var to = place("to", "your destination");
     $("fromLabel").textContent = place("from", "Start");
-    $("toLabel").textContent = to;
+    $("toLabel").textContent = place("to", "Destination");
 
     if (startTs === null){
-      $("kmLeft").textContent = fmtKm(distance);
+      $("kmLeft").textContent = distance > 0 ? fmtKm(distance) : "—";
       $("covered").textContent = "0.0 km";
-      $("elapsed").textContent = "0 min";
+      $("moving").textContent = "0 min";
+      $("breaks").textContent = "0 min";
       $("eta").textContent = "—";
       $("fill").style.width = "0%";
       $("marker").style.left = "0%";
       return;
     }
 
-    var now = Date.now();
-    var elapsedH = (now - startTs) / 3600000;
-    var totalH = distance / speed;
-    var etaTs = startTs + totalH * 3600000;
+    var now = stoppedTs !== null ? stoppedTs : Date.now();
+    var onBreak = pauseStartTs !== null && stoppedTs === null;
+    var breakMs = pausedMs + (pauseStartTs !== null ? now - pauseStartTs : 0);
+    var movingMs = (onBreak ? pauseStartTs : now) - startTs - pausedMs;
+    if (movingMs < 0) movingMs = 0;
+    var movingH = movingMs / 3600000;
 
-    if (elapsedH < 0){
-      // start time is still ahead
-      $("kmLeft").textContent = fmtKm(distance);
+    // start time still ahead
+    if (now < startTs && stoppedTs === null){
+      var etaFuture = startTs + (distance / speed) * 3600000;
+      $("kmLeft").textContent = distance > 0 ? fmtKm(distance) : "—";
       $("covered").textContent = "0.0 km";
-      $("elapsed").textContent = "0 min";
-      $("eta").textContent = fmtClock(etaTs);
+      $("moving").textContent = "0 min";
+      $("breaks").textContent = "0 min";
+      $("eta").textContent = fmtClock(etaFuture);
       $("fill").style.width = "0%";
       $("marker").style.left = "0%";
-      $("status").textContent = "You set off at " + fmtClock(startTs) + " — in " + fmtDur(-elapsedH * 60) + ". At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaTs) + ".";
+      $("status").textContent = "You set off at " + fmtClock(startTs) + " — in " + fmtDur((startTs - now) / 60000) + ". At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaFuture) + ".";
       return;
     }
 
-    var covered = Math.min(distance, speed * elapsedH);
+    var covered = Math.min(distance, speed * movingH);
     var left = Math.max(0, distance - covered);
     var pct = distance > 0 ? (covered / distance) * 100 : 100;
+    var etaTs = now + (left / speed) * 3600000;
 
-    $("kmLeft").textContent = fmtKm(left);
+    $("kmLeft").textContent = distance > 0 ? fmtKm(left) : "—";
     $("covered").textContent = fmtKm(covered) + " km";
-    $("elapsed").textContent = fmtDur(elapsedH * 60);
+    $("moving").textContent = fmtDur(movingMs / 60000);
+    $("breaks").textContent = fmtDur(breakMs / 60000);
     $("eta").textContent = fmtClock(etaTs);
     $("fill").style.width = pct + "%";
     $("marker").style.left = pct + "%";
 
-    if (left <= 0){
+    if (stoppedTs !== null){
+      $("status").textContent = "Trip stopped. You covered " + fmtKm(covered) + " of " + fmtKm(distance) + " km, with " + fmtDur(breakMs / 60000) + " of breaks.";
+    } else if (left <= 0 && distance > 0){
       $("status").textContent = "You should have reached " + to + " by now — around " + fmtClock(etaTs) + ". Safe journey!";
+    } else if (onBreak){
+      $("status").textContent = "On a stoppage break — " + fmtDur((now - pauseStartTs) / 60000) + " so far. Still " + fmtKm(left) + " km to " + to + "; arrival now around " + fmtClock(etaTs) + ".";
     } else {
-      var minsLeft = (left / speed) * 60;
-      $("status").textContent = "About " + fmtKm(left) + " km left. At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaTs) + " (" + fmtDur(minsLeft) + " more).";
+      $("status").textContent = "About " + fmtKm(left) + " km left. At " + speed + " km/h you'll reach " + to + " around " + fmtClock(etaTs) + " (" + fmtDur((left / speed) * 60) + " more).";
     }
   }
 
   function begin(ts){
     startTs = ts;
-    $("resetBtn").style.display = "block";
+    pausedMs = 0;
+    pauseStartTs = null;
+    stoppedTs = null;
+    $("breakBtn").textContent = "Stoppage break";
+    $("tripControls").style.display = "flex";
+    $("resetBtn").style.display = "none";
     if (timer) clearInterval(timer);
     tick();
     timer = setInterval(tick, 1000);
@@ -220,16 +256,55 @@ footer{text-align:center;font-size:12px;color:#bbb;padding:22px 0 16px;margin-to
     begin(d.getTime());
   });
 
+  $("breakBtn").addEventListener("click", function(){
+    if (startTs === null || stoppedTs !== null) return;
+    if (pauseStartTs === null){
+      pauseStartTs = Date.now();
+      $("breakBtn").textContent = "Resume";
+    } else {
+      pausedMs += Date.now() - pauseStartTs;
+      pauseStartTs = null;
+      $("breakBtn").textContent = "Stoppage break";
+    }
+    tick();
+  });
+
+  $("stopBtn").addEventListener("click", function(){
+    if (startTs === null || stoppedTs !== null) return;
+    stoppedTs = Date.now();
+    if (timer){ clearInterval(timer); timer = null; }
+    $("tripControls").style.display = "none";
+    $("resetBtn").style.display = "block";
+    tick();
+  });
+
   $("resetBtn").addEventListener("click", function(){
     startTs = null;
+    pausedMs = 0;
+    pauseStartTs = null;
+    stoppedTs = null;
     if (timer){ clearInterval(timer); timer = null; }
+    $("tripControls").style.display = "none";
     $("resetBtn").style.display = "none";
-    $("status").textContent = "Press Start when you set off, or set your start time and tap Track.";
+    $("status").textContent = "Enter your trip, then press Start when you set off — or set your start time and tap Track.";
     tick();
+  });
+
+  // travel-by modes set a typical speed; dragging the slider clears the mode
+  var modeBtns = document.querySelectorAll(".mode");
+  modeBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      modeBtns.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      $("speed").value = btn.getAttribute("data-speed");
+      $("speedLabel").textContent = btn.getAttribute("data-speed");
+      tick();
+    });
   });
 
   $("speed").addEventListener("input", function(){
     $("speedLabel").textContent = $("speed").value;
+    modeBtns.forEach(function(b){ b.classList.remove("active"); });
     tick();
   });
   ["from", "to", "distance"].forEach(function(id){
